@@ -3,7 +3,7 @@
 import subprocess
 import sys
 
-from .path_utils import is_path_safe
+from tools.path_utils import is_path_safe
 
 
 def doctests(path):

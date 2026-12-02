@@ -6,7 +6,7 @@ from pathlib import Path
 
 import git
 
-from .path_utils import is_path_safe
+from tools.path_utils import is_path_safe
 
 
 def rm(path):

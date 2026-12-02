@@ -1,6 +1,6 @@
 """write and commit one file"""
 
-from .write_files import write_files
+from tools.write_files import write_files
 
 
 def write_file(path, contents, commit_message):

@@ -4,8 +4,8 @@ from pathlib import Path
 
 import git
 
-from .doctests import doctests
-from .path_utils import is_path_safe
+from tools.doctests import doctests
+from tools.path_utils import is_path_safe
 
 
 def write_files(files, commit_message):
