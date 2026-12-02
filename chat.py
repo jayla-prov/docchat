@@ -2,6 +2,7 @@
 import argparse
 import json
 import shlex
+import subprocess
 
 from tools.compact import compact
 from tools.calculate import calculate
@@ -11,12 +12,20 @@ from tools.ls import ls
 import os
 from dotenv import load_dotenv
 from groq import Groq
+from tools.doctests import doctests
+from tools.rm import rm
+from tools.write_file import write_file
+from tools.write_files import write_files
 
 functions = {
     'calculate': calculate,
     'ls': ls,
     'cat': cat,
     'grep': grep,
+    'doctests': doctests,
+    'write_file': write_file,
+    'write_files': write_files,
+    'rm': rm,
 }
 
 tools = [
@@ -74,6 +83,75 @@ tools = [
                     'path': {'type': 'string'},
                 },
                 'required': ['regex', 'path'],
+            },
+        },
+    },
+    {
+        'type': 'function',
+        'function': {
+            'name': 'doctests',
+            'description': 'Run verbose doctests and return the report.',
+            'parameters': {
+                'type': 'object',
+                'properties': {
+                    'path': {'type': 'string'},
+                },
+                'required': ['path'],
+            },
+        },
+    },
+    {
+        'type': 'function',
+        'function': {
+            'name': 'write_file',
+            'description': 'Write one file, commit it, and report Python doctests.',
+            'parameters': {
+                'type': 'object',
+                'properties': {
+                    'path': {'type': 'string'},
+                    'contents': {'type': 'string'},
+                    'commit_message': {'type': 'string'},
+                },
+                'required': ['path', 'contents', 'commit_message'],
+            },
+        },
+    },
+    {
+        'type': 'function',
+        'function': {
+            'name': 'write_files',
+            'description': 'Write several files in one commit and report Python doctests.',
+            'parameters': {
+                'type': 'object',
+                'properties': {
+                    'files': {
+                        'type': 'array',
+                        'items': {
+                            'type': 'object',
+                            'properties': {
+                                'path': {'type': 'string'},
+                                'contents': {'type': 'string'},
+                            },
+                            'required': ['path', 'contents'],
+                        },
+                    },
+                    'commit_message': {'type': 'string'},
+                },
+                'required': ['files', 'commit_message'],
+            },
+        },
+    },
+    {
+        'type': 'function',
+        'function': {
+            'name': 'rm',
+            'description': 'Delete files matching a relative path or glob and commit.',
+            'parameters': {
+                'type': 'object',
+                'properties': {
+                    'path': {'type': 'string'},
+                },
+                'required': ['path'],
             },
         },
     },
@@ -253,6 +331,27 @@ class Chat:
         self.messages.append({'role': 'assistant', 'content': result})
         return result
 
+def start_chat(system='You are a helpful assistant.', debug=False):
+    """Check the Git working tree and load optional repository instructions."""
+    result = subprocess.run(
+        ['git', 'rev-parse', '--show-toplevel'],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if (
+        result.returncode != 0
+        or os.path.realpath(result.stdout.rstrip('\n')) != os.path.realpath(os.getcwd())
+    ):
+        print('Error: run chat from the root of a Git working tree.')
+        raise SystemExit(1)
+
+    if os.path.isfile('AGENTS.md'):
+        system += '\n\nRepository instructions from AGENTS.md:\n'
+        system += cat('AGENTS.md')
+
+    return Chat(system=system, debug=debug)
+
 
 def repl(temperature=0.8, debug=False):
     """Chat until EOFError or KeyboardInterrupt.
@@ -282,7 +381,7 @@ def repl(temperature=0.8, debug=False):
     <BLANKLINE>
     """
 
-    chat = Chat(
+    chat = start_chat(
         system='You are a helpful assistant. You always speak like a pirate.',
         debug=debug,
     )
@@ -317,7 +416,7 @@ def main(argv=None):
     if args.message is None:
         repl(debug=args.debug)
     else:
-        bot = Chat(debug=args.debug)
+        bot = start_chat(debug=args.debug)
         print(bot.send_message(args.message))
 
 

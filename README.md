@@ -88,3 +88,11 @@ Actual response excerpts:
 > Without `--csv`, it writes a JSON file named `<search‑term>.json`.
 
 I learned that the scraper collects six listing fields and saves the results as JSON or CSV.
+
+## Agent demo
+
+I asked the agent to fix `total_with_tax` while preserving the original doctest.
+It changed the calculation to multiply the subtotal by `1 + tax_rate`.
+The original doctest, `total_with_tax([10, 20], 0.1)`, passed with `33.0`.
+
+Agent commit: `9c154fd32ca4942983919959267adc4a933ff3b8`
